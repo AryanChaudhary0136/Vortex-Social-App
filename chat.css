@@ -1,0 +1,31 @@
+/* Vortex messaging + notification additions */
+.topbar-actions{display:flex;align-items:center;gap:12px;position:relative}
+.notification-wrap{position:relative;z-index:30}
+.notification-button{width:48px;height:48px;border:1px solid var(--border-color,rgba(148,163,184,.18));border-radius:15px;background:var(--card-bg,#151d2d);color:var(--text-color,#f4f7fb);font-size:24px;cursor:pointer;position:relative}
+.notification-button b{position:absolute;right:-5px;top:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#ef476f;color:white;font-size:11px;line-height:19px;text-align:center}
+.notification-panel{position:absolute;right:0;top:58px;width:min(340px,calc(100vw - 36px));max-height:420px;overflow:auto;background:var(--card-bg,#151d2d);border:1px solid var(--border-color,rgba(148,163,184,.2));border-radius:16px;padding:10px;box-shadow:0 18px 50px #0005}
+.notification-panel[hidden]{display:none}
+.notification-item{display:block;width:100%;padding:12px;border:0;border-radius:10px;text-align:left;background:transparent;color:inherit;cursor:pointer;font:inherit}
+.notification-item.unread{background:rgba(0,190,230,.09)}
+.notification-item small{display:block;margin-top:5px;color:var(--muted-color,#8792a5);font-size:11px}
+.notification-empty{padding:12px;text-align:center}
+.chat-layout{display:grid;grid-template-columns:minmax(230px,.8fr) minmax(0,1.5fr);gap:16px;min-height:440px}
+.conversation-list,.conversation-box{min-width:0;border:1px solid var(--border-color,rgba(148,163,184,.18));border-radius:18px;background:var(--card-bg,#151d2d);padding:12px}
+.conversation-list{display:flex;flex-direction:column;gap:8px;max-height:620px;overflow:auto}
+.conversation-row{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid transparent;border-radius:14px;padding:12px;background:transparent;color:inherit;cursor:pointer}
+.conversation-row.selected,.conversation-row:hover{background:rgba(0,190,230,.09);border-color:rgba(0,190,230,.18)}
+.conversation-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.conversation-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted-color,#8792a5)}
+.conversation-box{display:flex;flex-direction:column;min-height:440px}
+.conversation-header{display:flex;align-items:center;gap:12px;padding:4px 4px 12px;border-bottom:1px solid var(--border-color,rgba(148,163,184,.15))}
+.message-list{flex:1;min-height:280px;max-height:480px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:16px 4px}
+.message-bubble{max-width:min(80%,480px);padding:10px 13px;border-radius:15px;overflow-wrap:anywhere}
+.message-bubble p{margin:0;white-space:pre-wrap}
+.message-bubble small{display:block;margin-top:5px;font-size:10px;opacity:.7}
+.message-bubble.mine{align-self:flex-end;background:linear-gradient(120deg,#08b9df,#7044d5);color:white;border-bottom-right-radius:4px}
+.message-bubble.theirs{align-self:flex-start;background:rgba(125,145,175,.15);border-bottom-left-radius:4px}
+.message-composer{display:flex;gap:8px;padding-top:12px;border-top:1px solid var(--border-color,rgba(148,163,184,.15))}
+.message-composer input{flex:1;min-width:0}
+.person-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.person-copy{flex:1;min-width:100px;display:flex;flex-direction:column;gap:3px}
+@media(max-width:760px){.chat-layout{grid-template-columns:1fr;min-height:0}.conversation-box{min-height:420px}.conversation-list{max-height:300px}.chat-layout:has(.conversation-box .message-list) .conversation-list{max-height:170px}.topbar-actions{gap:8px}.notification-button{width:42px;height:42px}}
