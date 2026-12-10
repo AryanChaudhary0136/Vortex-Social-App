@@ -1,4 +1,4 @@
-)
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -7,6 +7,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <meta name="description" content="Vortex - Your world. Your connections.">
+
+    <meta name="theme-color" content="#0B0F19">
 
     <title>Vortex | Connect Beyond</title>
 
@@ -25,12 +27,18 @@
 
 <body>
 
-<!-- AUTHENTICATION SECTION -->
+<!-- =====================================
+     AUTHENTICATION SECTION
+===================================== -->
 
 <section class="auth-screen" id="authScreen">
 
     <div class="auth-theme">
-        <button type="button" class="icon-button" data-theme-toggle>
+        <button
+            type="button"
+            class="icon-button"
+            data-theme-toggle
+            aria-label="Switch theme">
             ☀
         </button>
     </div>
@@ -46,16 +54,21 @@
             Your world. Your connections.
         </p>
 
+
         <!-- LOGIN FORM -->
 
         <form id="loginForm" class="auth-form">
 
             <h2>Welcome back</h2>
+
             <p class="auth-description">
                 Sign in to continue to Vortex.
             </p>
 
-            <label for="loginEmail">Email address</label>
+            <label for="loginEmail">
+                Email address
+            </label>
+
             <input
                 type="email"
                 id="loginEmail"
@@ -64,7 +77,10 @@
                 required
             >
 
-            <label for="loginPassword">Password</label>
+            <label for="loginPassword">
+                Password
+            </label>
+
             <input
                 type="password"
                 id="loginPassword"
@@ -75,6 +91,7 @@
             >
 
             <div class="auth-options">
+
                 <label class="remember-option">
                     <input type="checkbox" id="rememberMe">
                     Remember me
@@ -83,6 +100,7 @@
                 <button type="button" id="forgotPassword">
                     Forgot password?
                 </button>
+
             </div>
 
             <button type="submit" class="auth-submit">
@@ -91,6 +109,7 @@
 
             <p class="auth-switch">
                 Don't have an account?
+
                 <button type="button" id="showSignup">
                     Create Account
                 </button>
@@ -104,11 +123,15 @@
         <form id="signupForm" class="auth-form" hidden>
 
             <h2>Create your account</h2>
+
             <p class="auth-description">
                 Join Vortex and connect with your world.
             </p>
 
-            <label for="signupUsername">Username</label>
+            <label for="signupUsername">
+                Username
+            </label>
+
             <input
                 type="text"
                 id="signupUsername"
@@ -116,10 +139,13 @@
                 autocomplete="username"
                 required
                 minlength="3"
-                maxlength="30"
+                maxlength="20"
             >
 
-            <label for="signupEmail">Email address</label>
+            <label for="signupEmail">
+                Email address
+            </label>
+
             <input
                 type="email"
                 id="signupEmail"
@@ -128,7 +154,10 @@
                 required
             >
 
-            <label for="signupPassword">Password</label>
+            <label for="signupPassword">
+                Password
+            </label>
+
             <input
                 type="password"
                 id="signupPassword"
@@ -138,7 +167,10 @@
                 minlength="6"
             >
 
-            <label for="confirmPassword">Confirm password</label>
+            <label for="confirmPassword">
+                Confirm password
+            </label>
+
             <input
                 type="password"
                 id="confirmPassword"
@@ -154,6 +186,7 @@
 
             <p class="auth-switch">
                 Already have an account?
+
                 <button type="button" id="showLogin">
                     Login
                 </button>
@@ -161,329 +194,466 @@
 
         </form>
 
-        <p id="authMessage" class="auth-message" aria-live="polite"></p>
+        <p
+            id="authMessage"
+            class="auth-message"
+            aria-live="polite">
+        </p>
 
         <p class="auth-footer">
-            Secure account access powered by Firebase (coming in Phase 2).
+            Secure account access powered by Firebase.
         </p>
 
     </div>
 
 </section>
 
-    <!-- MAIN APPLICATION -->
-   <div class="app-container" id="appContainer" hidden>
 
-        <!-- LEFT NAVIGATION -->
-        <aside class="sidebar">
+<!-- =====================================
+     MAIN APPLICATION
+===================================== -->
 
-            <div class="logo">
-                <div class="logo-icon">V</div>
-                <span>Vortex</span>
+<div class="app-container" id="appContainer" hidden>
+
+
+    <!-- FLOATING THEME BUTTON -->
+
+    <button
+        type="button"
+        id="themeToggle"
+        data-theme-toggle
+        aria-label="Switch dark or light theme"
+        title="Change theme">
+
+        <span id="themeIcon">☀</span>
+
+    </button>
+
+
+    <!-- =====================================
+         LEFT SIDEBAR
+    ====================================== -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+
+            <div class="logo-icon">V</div>
+
+            <span>Vortex</span>
+
+        </div>
+
+
+        <nav class="navigation">
+
+            <button class="nav-item active" data-page="chats">
+                <span>◈</span>
+                <span>Chats</span>
+            </button>
+
+            <button class="nav-item" data-page="feed">
+                <span>⌂</span>
+                <span>Feed</span>
+            </button>
+
+            <button class="nav-item" data-page="stories">
+                <span>◉</span>
+                <span>Stories</span>
+            </button>
+
+            <button class="nav-item" data-page="friends">
+                <span>♧</span>
+                <span>Friends</span>
+            </button>
+
+            <button class="nav-item" data-page="notifications">
+                <span>♢</span>
+                <span>Notifications</span>
+            </button>
+
+        </nav>
+
+
+        <div class="sidebar-bottom">
+
+            <button class="nav-item" data-page="profile">
+                <span>⚙</span>
+                <span>Settings</span>
+            </button>
+
+        </div>
+
+    </aside>
+
+
+    <!-- =====================================
+         MIDDLE CHAT LIST
+    ====================================== -->
+
+    <section class="chat-panel">
+
+        <div class="chat-header">
+
+            <div>
+                <h2>Messages</h2>
+                <p>Your conversations</p>
             </div>
 
-            <nav class="navigation">
+            <button
+                class="icon-button"
+                aria-label="New message">
+                +
+            </button>
 
-                <button class="nav-item active" data-page="chats">
-                    <span>◈</span>
-                    <span>Chats</span>
-                </button>
-
-                <button class="nav-item" data-page="feed">
-                    <span>⌂</span>
-                    <span>Feed</span>
-                </button>
-
-                <button class="nav-item" data-page="stories">
-                    <span>◉</span>
-                    <span>Stories</span>
-                </button>
-
-                <button class="nav-item" data-page="friends">
-                    <span>♧</span>
-                    <span>Friends</span>
-                </button>
-
-                <button class="nav-item" data-page="notifications">
-                    <span>♢</span>
-                    <span>Notifications</span>
-                </button>
-
-            </nav>
-
-            <div class="sidebar-bottom">
-
-                <button class="nav-item" id="themeToggle">
-                    <span id="themeIcon">☀</span>
-                    <span>Light Mode</span>
-                </button>
-
-                <button class="nav-item" data-page="profile">
-                    <span>⚙</span>
-                    <span>Settings</span>
-                </button>
-
-            </div>
-
-        </aside>
+        </div>
 
 
-        <!-- MIDDLE CHAT LIST -->
-        <section class="chat-panel">
+        <!-- SEARCH -->
 
-            <div class="chat-header">
+        <div class="search-box">
 
-                <div>
-                    <h2>Messages</h2>
-                    <p>Your conversations</p>
+            <span>⌕</span>
+
+            <input
+                type="search"
+                id="chatSearch"
+                placeholder="Search conversations..."
+            >
+
+        </div>
+
+
+        <!-- CHAT FILTERS -->
+
+        <div class="chat-filters">
+
+            <button class="filter-btn active">
+                All
+            </button>
+
+            <button class="filter-btn">
+                Unread
+            </button>
+
+            <button class="filter-btn">
+                Groups
+            </button>
+
+        </div>
+
+
+        <!-- CHAT LIST -->
+
+        <div class="chat-list" id="chatList">
+
+
+            <!-- CHAT 1 -->
+
+            <button
+                class="chat-item active"
+                data-chat="alex">
+
+                <div class="avatar avatar-blue">
+                    A
                 </div>
 
-                <button class="icon-button" aria-label="New message">
-                    +
-                </button>
+                <div class="chat-info">
+
+                    <div class="chat-name">
+                        <h3>Alex Morgan</h3>
+                        <span>10:42</span>
+                    </div>
+
+                    <div class="chat-preview">
+                        <p>Hey! How are you?</p>
+                        <span class="unread-count">2</span>
+                    </div>
+
+                </div>
+
+            </button>
+
+
+            <!-- CHAT 2 -->
+
+            <button
+                class="chat-item"
+                data-chat="sophia">
+
+                <div class="avatar avatar-purple">
+                    S
+                </div>
+
+                <div class="chat-info">
+
+                    <div class="chat-name">
+                        <h3>Sophia Wilson</h3>
+                        <span>09:30</span>
+                    </div>
+
+                    <div class="chat-preview">
+                        <p>Let's meet tomorrow!</p>
+                    </div>
+
+                </div>
+
+            </button>
+
+
+            <!-- CHAT 3 -->
+
+            <button
+                class="chat-item"
+                data-chat="design">
+
+                <div class="avatar avatar-orange">
+                    D
+                </div>
+
+                <div class="chat-info">
+
+                    <div class="chat-name">
+                        <h3>Design Team</h3>
+                        <span>Yesterday</span>
+                    </div>
+
+                    <div class="chat-preview">
+                        <p>David: New design is ready.</p>
+                    </div>
+
+                </div>
+
+            </button>
+
+
+            <!-- CHAT 4 -->
+
+            <button
+                class="chat-item"
+                data-chat="james">
+
+                <div class="avatar avatar-green">
+                    J
+                </div>
+
+                <div class="chat-info">
+
+                    <div class="chat-name">
+                        <h3>James Cooper</h3>
+                        <span>Yesterday</span>
+                    </div>
+
+                    <div class="chat-preview">
+                        <p>Thanks for your help!</p>
+                    </div>
+
+                </div>
+
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- =====================================
+         RIGHT CHAT WORKSPACE
+    ====================================== -->
+
+    <main class="workspace">
+
+
+        <!-- CHAT HEADER -->
+
+        <header class="workspace-header">
+
+            <div class="active-user">
+
+                <div class="avatar avatar-blue">
+                    A
+                </div>
+
+                <div>
+                    <h3 id="activeChatName">
+                        Alex Morgan
+                    </h3>
+
+                    <p class="online-status">
+                        ● Online
+                    </p>
+                </div>
 
             </div>
 
 
-            <!-- SEARCH -->
-            <div class="search-box">
+            <div class="header-actions">
 
-                <span>⌕</span>
+                <button
+                    class="icon-button"
+                    aria-label="Voice call">
+                    ♧
+                </button>
 
-                <input
-                    type="search"
-                    id="chatSearch"
-                    placeholder="Search conversations..."
-                >
+                <button
+                    class="icon-button"
+                    aria-label="Video call">
+                    ▣
+                </button>
+
+                <button
+                    class="icon-button"
+                    aria-label="More options">
+                    ⋮
+                </button>
 
             </div>
 
+        </header>
 
-            <!-- FILTERS -->
-            <div class="chat-filters">
 
-                <button class="filter-btn active">All</button>
-                <button class="filter-btn">Unread</button>
-                <button class="filter-btn">Groups</button>
+        <!-- MESSAGE AREA -->
 
+        <section
+            class="message-area"
+            id="messageArea">
+
+            <div class="date-divider">
+                <span>Today</span>
             </div>
 
+            <div class="message received">
+                <p>Hey! How are you doing?</p>
+                <span>10:40 AM</span>
+            </div>
 
-            <!-- CHAT LIST -->
-            <div class="chat-list" id="chatList">
+            <div class="message sent">
+                <p>I'm doing great! What about you?</p>
+                <span>10:41 AM · ✓✓</span>
+            </div>
 
-                <button class="chat-item active" data-chat="alex">
+            <div class="message received">
+                <p>
+                    I'm good too! Have you checked out the new project?
+                </p>
+                <span>10:42 AM</span>
+            </div>
 
-                    <div class="avatar avatar-blue">A</div>
-
-                    <div class="chat-info">
-
-                        <div class="chat-name">
-                            <h3>Alex Morgan</h3>
-                            <span>10:42</span>
-                        </div>
-
-                        <div class="chat-preview">
-                            <p>Hey! How are you?</p>
-                            <span class="unread-count">2</span>
-                        </div>
-
-                    </div>
-
-                </button>
-
-
-                <button class="chat-item" data-chat="sophia">
-
-                    <div class="avatar avatar-purple">S</div>
-
-                    <div class="chat-info">
-
-                        <div class="chat-name">
-                            <h3>Sophia Wilson</h3>
-                            <span>09:30</span>
-                        </div>
-
-                        <div class="chat-preview">
-                            <p>Let's meet tomorrow!</p>
-                        </div>
-
-                    </div>
-
-                </button>
-
-
-                <button class="chat-item" data-chat="design">
-
-                    <div class="avatar avatar-orange">D</div>
-
-                    <div class="chat-info">
-
-                        <div class="chat-name">
-                            <h3>Design Team</h3>
-                            <span>Yesterday</span>
-                        </div>
-
-                        <div class="chat-preview">
-                            <p>David: New design is ready.</p>
-                        </div>
-
-                    </div>
-
-                </button>
-
-
-                <button class="chat-item" data-chat="james">
-
-                    <div class="avatar avatar-green">J</div>
-
-                    <div class="chat-info">
-
-                        <div class="chat-name">
-                            <h3>James Cooper</h3>
-                            <span>Yesterday</span>
-                        </div>
-
-                        <div class="chat-preview">
-                            <p>Thanks for your help!</p>
-                        </div>
-
-                    </div>
-
-                </button>
-
+            <div class="message sent">
+                <p>Not yet. I'll check it out today!</p>
+                <span>10:43 AM · ✓✓</span>
             </div>
 
         </section>
 
 
-        <!-- RIGHT CHAT WORKSPACE -->
-        <main class="workspace">
+        <!-- MESSAGE INPUT -->
 
-            <!-- CHAT TOP BAR -->
-            <header class="workspace-header">
+        <form
+            class="message-input-area"
+            id="messageForm">
 
-                <div class="active-user">
-
-                    <div class="avatar avatar-blue">A</div>
-
-                    <div>
-                        <h3 id="activeChatName">Alex Morgan</h3>
-                        <p class="online-status">● Online</p>
-                    </div>
-
-                </div>
-
-                <div class="header-actions">
-
-                    <button class="icon-button" aria-label="Voice call">
-                        ♧
-                    </button>
-
-                    <button class="icon-button" aria-label="Video call">
-                        ▣
-                    </button>
-
-                    <button class="icon-button" aria-label="More options">
-                        ⋮
-                    </button>
-
-                </div>
-
-            </header>
-
-
-            <!-- MESSAGES -->
-            <section class="message-area" id="messageArea">
-
-                <div class="date-divider">
-                    <span>Today</span>
-                </div>
-
-                <div class="message received">
-                    <p>Hey! How are you doing?</p>
-                    <span>10:40 AM</span>
-                </div>
-
-                <div class="message sent">
-                    <p>I'm doing great! What about you?</p>
-                    <span>10:41 AM · ✓✓</span>
-                </div>
-
-                <div class="message received">
-                    <p>I'm good too! Have you checked out the new project?</p>
-                    <span>10:42 AM</span>
-                </div>
-
-                <div class="message sent">
-                    <p>Not yet. I'll check it out today!</p>
-                    <span>10:43 AM · ✓✓</span>
-                </div>
-
-            </section>
-
-
-            <!-- MESSAGE INPUT -->
-            <form class="message-input-area" id="messageForm">
-
-                <button type="button" class="icon-button" aria-label="Attach file">
-                    +
-                </button>
-
-                <input
-                    type="text"
-                    id="messageInput"
-                    placeholder="Write a message..."
-                    autocomplete="off"
-                >
-
-                <button type="button" class="icon-button" aria-label="Emoji">
-                    ☺
-                </button>
-
-                <button type="submit" class="send-button">
-                    ➤
-                </button>
-
-            </form>
-
-        </main>
-                <button class="nav-item" id="themeToggle" data-theme-toggle>
-
-        <!-- MOBILE BOTTOM NAVIGATION -->
-        <nav class="mobile-nav">
-
-            <button class="mobile-nav-item active" data-page="chats">
-                <span>◈</span>
-                <small>Chats</small>
+            <button
+                type="button"
+                class="icon-button"
+                aria-label="Attach file">
+                +
             </button>
 
-            <button class="mobile-nav-item" data-page="feed">
-                <span>⌂</span>
-                <small>Feed</small>
+            <input
+                type="text"
+                id="messageInput"
+                placeholder="Write a message..."
+                autocomplete="off"
+            >
+
+            <button
+                type="button"
+                class="icon-button"
+                aria-label="Emoji">
+                ☺
             </button>
 
-            <button class="mobile-nav-item" data-page="stories">
-                <span>◉</span>
-                <small>Stories</small>
+            <button
+                type="submit"
+                class="send-button">
+                ➤
             </button>
 
-            <button class="mobile-nav-item" data-page="friends">
-                <span>♧</span>
-                <small>Friends</small>
-            </button>
+        </form>
 
-            <button class="mobile-nav-item" data-page="profile">
-                <span>⚙</span>
-                <small>Profile</small>
-            </button>
-
-        </nav>
-
-    </div>
+    </main>
 
 
-    <!-- JAVASCRIPT -->
+    <!-- =====================================
+         MOBILE BOTTOM NAVIGATION
+    ====================================== -->
+
+    <nav class="mobile-nav">
+
+        <button
+            type="button"
+            class="mobile-nav-item active"
+            data-page="chats">
+
+            <span>◈</span>
+            <small>Chats</small>
+
+        </button>
+
+
+        <button
+            type="button"
+            class="mobile-nav-item"
+            data-page="feed">
+
+            <span>⌂</span>
+            <small>Feed</small>
+
+        </button>
+
+
+        <button
+            type="button"
+            class="mobile-nav-item"
+            data-page="stories">
+
+            <span>◉</span>
+            <small>Stories</small>
+
+        </button>
+
+
+        <button
+            type="button"
+            class="mobile-nav-item"
+            data-page="friends">
+
+            <span>♧</span>
+            <small>Friends</small>
+
+        </button>
+
+
+        <button
+            type="button"
+            class="mobile-nav-item"
+            data-page="profile">
+
+            <span>⚙</span>
+            <small>Profile</small>
+
+        </button>
+
+    </nav>
+
+
+</div>
+
+
+<!-- =====================================
+     JAVASCRIPT
+===================================== -->
 
 <script type="module" src="app.js"></script>
 
