@@ -1,5 +1,31 @@
 
 /* =========================================
+   VORTEX - FIREBASE IMPORTS
+   ========================================= */
+
+import { auth, db } from "./firebase-config.js";
+
+import {
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    onAuthStateChanged,
+    sendPasswordResetEmail,
+    setPersistence,
+    browserLocalPersistence,
+    browserSessionPersistence,
+    signOut,
+    updateProfile
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+import {
+    doc,
+    getDoc,
+    runTransaction,
+    serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+
+/* =========================================
    VORTEX - MAIN APPLICATION JAVASCRIPT
    ========================================= */
 
@@ -532,8 +558,9 @@ displayMessages(currentChat);
 console.log("Vortex application initialized successfully!");
 
 
+
 /* =========================================
-   VORTEX AUTHENTICATION SCREEN CONTROLS
+   VORTEX - REAL FIREBASE AUTHENTICATION
    ========================================= */
 
 const authScreen = document.getElementById("authScreen");
@@ -547,80 +574,138 @@ const showLogin = document.getElementById("showLogin");
 
 const authMessage = document.getElementById("authMessage");
 
+let registrationInProgress = false;
 
-// Switch to signup screen
+
+// Display messages
+
+function showAuthMessage(message, type = "success") {
+
+    authMessage.textContent = message;
+
+    authMessage.style.color =
+        type === "error" ? "#FF6B6B" : "#00D2FF";
+
+}
+
+
+// Firebase error handling
+
+function getAuthError(error) {
+
+    const errors = {
+
+        "auth/email-already-in-use":
+            "This email is already registered.",
+
+        "auth/invalid-email":
+            "Please enter a valid email.",
+
+        "auth/weak-password":
+            "Password must be at least 6 characters.",
+
+        "auth/invalid-credential":
+            "Incorrect email or password.",
+
+        "auth/user-not-found":
+            "No account found with this email.",
+
+        "auth/wrong-password":
+            "Incorrect password.",
+
+        "auth/too-many-requests":
+            "Too many attempts. Try again later.",
+
+        "auth/network-request-failed":
+            "Internet connection problem.",
+
+        "auth/operation-not-allowed":
+            "Email/Password authentication is disabled."
+
+    };
+
+    return errors[error.code] ||
+        error.message ||
+        "Something went wrong.";
+
+}
+
+
+// =========================================
+// SWITCH LOGIN / SIGNUP
+// =========================================
 
 showSignup.addEventListener("click", () => {
 
     loginForm.hidden = true;
     signupForm.hidden = false;
 
-    authMessage.textContent = "";
+    showAuthMessage("");
 
 });
 
-
-// Switch to login screen
 
 showLogin.addEventListener("click", () => {
 
     signupForm.hidden = true;
     loginForm.hidden = false;
 
-    authMessage.textContent = "";
+    showAuthMessage("");
 
 });
 
 
-// Login form
+// =========================================
+// CREATE ACCOUNT
+// =========================================
 
-loginForm.addEventListener("submit", (event) => {
-
-    event.preventDefault();
-
-    authMessage.textContent =
-        "Firebase Authentication is not connected yet. We'll enable login in Phase 2.";
-
-});
-
-
-// Signup form
-
-signupForm.addEventListener("submit", (event) => {
+signupForm.addEventListener("submit", async (event) => {
 
     event.preventDefault();
 
-    const username = document.getElementById(
-        "signupUsername"
-    ).value.trim();
+    const username = document
+        .getElementById("signupUsername")
+        .value.trim();
 
-    const email = document.getElementById(
-        "signupEmail"
-    ).value.trim();
+    const email = document
+        .getElementById("signupEmail")
+        .value.trim();
 
-    const password = document.getElementById(
-        "signupPassword"
-    ).value;
+    const password = document
+        .getElementById("signupPassword")
+        .value;
 
-    const confirmPassword = document.getElementById(
-        "confirmPassword"
-    ).value;
+    const confirmPassword = document
+        .getElementById("confirmPassword")
+        .value;
+
+    const submitButton = signupForm.querySelector(
+        'button[type="submit"]'
+    );
 
 
-    if (username.length < 3) {
+    // Validate username
 
-        authMessage.textContent =
-            "Username must contain at least 3 characters.";
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+
+        showAuthMessage(
+            "Username must be 3-20 characters. Use letters, numbers or underscores.",
+            "error"
+        );
 
         return;
 
     }
 
 
+    // Validate password
+
     if (password.length < 6) {
 
-        authMessage.textContent =
-            "Password must contain at least 6 characters.";
+        showAuthMessage(
+            "Password must contain at least 6 characters.",
+            "error"
+        );
 
         return;
 
@@ -629,28 +714,433 @@ signupForm.addEventListener("submit", (event) => {
 
     if (password !== confirmPassword) {
 
-        authMessage.textContent =
-            "Passwords do not match.";
+        showAuthMessage(
+            "Passwords do not match.",
+            "error"
+        );
 
         return;
 
     }
 
 
-    authMessage.textContent =
-        "Your details are valid. Firebase account creation will be enabled in Phase 2.";
+    submitButton.disabled = true;
+    submitButton.textContent = "Creating account...";
+
+    registrationInProgress = true;
+
+    let newUser = null;
+
+    try {
+
+        // Keep signup session persistent
+
+        await setPersistence(
+            auth,
+            browserLocalPersistence
+        );
+
+
+        // 1. Create Firebase account
+
+        const credential =
+            await createUserWithEmailAndPassword(
+                auth,
+                email,
+                password
+            );
+
+        newUser = credential.user;
+
+
+        // 2. Save username in Firebase Auth profile
+
+        await updateProfile(newUser, {
+            displayName: username
+        });
+
+
+        // 3. Create unique username and user profile
+
+        const usernameKey = username.toLowerCase();
+
+        await runTransaction(db, async (transaction) => {
+
+            const usernameRef = doc(
+                db,
+                "usernames",
+                usernameKey
+            );
+
+            const userRef = doc(
+                db,
+                "users",
+                newUser.uid
+            );
+
+
+            // Check username availability
+
+            const usernameSnapshot =
+                await transaction.get(usernameRef);
+
+            if (usernameSnapshot.exists()) {
+
+                throw new Error("USERNAME_TAKEN");
+
+            }
+
+
+            // Save username
+
+            transaction.set(usernameRef, {
+
+                uid: newUser.uid,
+
+                username: username
+
+            });
+
+
+            // Save user profile
+
+            transaction.set(userRef, {
+
+                uid: newUser.uid,
+
+                username: username,
+
+                usernameLower: usernameKey,
+
+                email: newUser.email,
+
+                photoURL: "",
+
+                createdAt: serverTimestamp()
+
+            });
+
+        });
+
+
+        // 4. Show success
+
+        showAuthMessage(
+            "Account created successfully!"
+        );
+
+
+        // Show dashboard after profile is saved
+
+        await showAuthenticatedApp(newUser);
+
+
+    } catch (error) {
+
+        console.error("Signup error:", error);
+
+
+        // Remove newly created account if profile creation failed
+
+        if (newUser) {
+
+            try {
+
+                await newUser.delete();
+
+            } catch (cleanupError) {
+
+                console.error(
+                    "Account cleanup failed:",
+                    cleanupError
+                );
+
+                await signOut(auth);
+
+            }
+
+        }
+
+
+        const message =
+            error.message === "USERNAME_TAKEN"
+                ? "Username already taken. Choose another."
+                : getAuthError(error);
+
+        showAuthMessage(message, "error");
+
+
+    } finally {
+
+        registrationInProgress = false;
+
+        submitButton.disabled = false;
+        submitButton.textContent = "Create Account";
+
+    }
 
 });
 
 
-// Forgot password
+// =========================================
+// LOGIN
+// =========================================
 
-document.getElementById("forgotPassword").addEventListener(
-    "click",
-    () => {
+loginForm.addEventListener("submit", async (event) => {
 
-        authMessage.textContent =
-            "Password reset will be available after Firebase setup.";
+    event.preventDefault();
+
+    const email = document
+        .getElementById("loginEmail")
+        .value.trim();
+
+    const password = document
+        .getElementById("loginPassword")
+        .value;
+
+    const submitButton = loginForm.querySelector(
+        'button[type="submit"]'
+    );
+
+    const rememberMe =
+        document.getElementById("rememberMe")?.checked ?? false;
+
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Logging in...";
+
+
+    try {
+
+        await setPersistence(
+            auth,
+            rememberMe
+                ? browserLocalPersistence
+                : browserSessionPersistence
+        );
+
+
+        // Firebase login
+
+        const credential =
+            await signInWithEmailAndPassword(
+                auth,
+                email,
+                password
+            );
+
+
+        // Load user profile
+
+        await showAuthenticatedApp(credential.user);
+
+
+        showAuthMessage("Login successful!");
+
+
+    } catch (error) {
+
+        console.error("Login error:", error);
+
+        showAuthMessage(
+            getAuthError(error),
+            "error"
+        );
+
+    } finally {
+
+        submitButton.disabled = false;
+        submitButton.textContent = "Login to Vortex";
 
     }
+
+});
+
+
+// =========================================
+// FORGOT PASSWORD
+// =========================================
+
+document.getElementById("forgotPassword")
+    .addEventListener("click", async () => {
+
+        const email = document
+            .getElementById("loginEmail")
+            .value.trim();
+
+        if (!email) {
+
+            showAuthMessage(
+                "Please enter your email address first.",
+                "error"
+            );
+
+            return;
+
+        }
+
+        try {
+
+            await sendPasswordResetEmail(auth, email);
+
+            showAuthMessage(
+                "If an account exists for this email, a password reset link will be sent."
+            );
+
+        } catch (error) {
+
+            console.error(error);
+
+            showAuthMessage(
+                getAuthError(error),
+                "error"
+            );
+
+        }
+
+    });
+
+
+// =========================================
+// SHOW AUTHENTICATED DASHBOARD
+// =========================================
+
+async function showAuthenticatedApp(user) {
+
+    const userRef = doc(
+        db,
+        "users",
+        user.uid
+    );
+
+    const userSnapshot = await getDoc(userRef);
+
+
+    if (!userSnapshot.exists()) {
+
+        throw new Error(
+            "User profile not found in Firestore."
+        );
+
+    }
+
+
+    const userData = userSnapshot.data();
+
+
+    // Show dashboard
+
+    authScreen.hidden = true;
+    appContainer.hidden = false;
+
+
+    // Display actual username if profile element exists
+
+    const profileUsername = document.getElementById(
+        "profileUsername"
+    );
+
+    if (profileUsername) {
+
+        profileUsername.textContent = userData.username;
+
+    }
+
+
+    // Load chat interface
+
+    displayMessages(currentChat);
+
+    console.log(
+        "Vortex user authenticated:",
+        user.uid
+    );
+
+}
+
+
+// =========================================
+// CHECK LOGIN SESSION
+// =========================================
+
+onAuthStateChanged(auth, async (user) => {
+
+    // Avoid checking profile during account creation
+
+    if (registrationInProgress) return;
+
+
+    if (!user) {
+
+        authScreen.hidden = false;
+        appContainer.hidden = true;
+
+        return;
+
+    }
+
+
+    try {
+
+        await showAuthenticatedApp(user);
+
+    } catch (error) {
+
+        console.error(
+            "Authentication session error:",
+            error
+        );
+
+        await signOut(auth);
+
+        authScreen.hidden = false;
+        appContainer.hidden = true;
+
+        showAuthMessage(
+            "Unable to load your profile. Please login again.",
+            "error"
+        );
+
+    }
+
+});
+
+
+// =========================================
+// LOGOUT
+// =========================================
+
+async function logoutVortex() {
+
+    try {
+
+        await signOut(auth);
+
+        showAuthMessage("Logged out successfully.");
+
+    } catch (error) {
+
+        console.error("Logout error:", error);
+
+        showAuthMessage(
+            "Unable to logout. Try again.",
+            "error"
+        );
+
+    }
+
+}
+
+
+const logoutButton = document.getElementById(
+    "logoutButton"
 );
+
+if (logoutButton) {
+
+    logoutButton.addEventListener(
+        "click",
+        logoutVortex
+    );
+
+}
