@@ -1536,3 +1536,116 @@ body.light-theme {
         font-size: 22px;
     }
 }
+
+
+/* =====================================
+   VORTEX - COMPACT AUTHENTICATION UI
+   ===================================== */
+
+.auth-screen {
+    padding: 20px 14px;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 390px;
+    padding: 28px 26px;
+    border-radius: 20px;
+}
+
+/* Logo */
+
+.auth-brand h1 {
+    font-size: 26px;
+}
+
+.logo-icon {
+    width: 52px;
+    height: 52px;
+    font-size: 25px;
+}
+
+/* Tagline */
+
+.auth-tagline {
+    font-size: 12px;
+    margin-top: 7px;
+    margin-bottom: 25px;
+}
+
+/* Form headings */
+
+.auth-form h2 {
+    font-size: 22px;
+    margin-bottom: 6px;
+}
+
+.auth-description {
+    font-size: 12px;
+    margin-bottom: 19px;
+}
+
+/* Labels */
+
+.auth-form > label {
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+
+/* Input fields */
+
+.auth-form > input {
+    height: 43px;
+    padding: 0 12px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    border-radius: 10px;
+}
+
+/* Buttons */
+
+.auth-submit {
+    height: 45px;
+    font-size: 13px;
+    border-radius: 10px;
+}
+
+/* Remember me and forgot password */
+
+.auth-options {
+    margin-bottom: 18px;
+}
+
+/* Login / Signup switch */
+
+.auth-switch {
+    font-size: 11px;
+    margin-top: 19px;
+}
+
+/* Footer */
+
+.auth-footer {
+    font-size: 9px;
+    margin-top: 18px;
+}
+
+/* Mobile responsive */
+
+@media (max-width: 480px) {
+
+    .auth-screen {
+        padding: 16px 12px;
+    }
+
+    .auth-card {
+        max-width: 100%;
+        padding: 25px 20px;
+        border-radius: 18px;
+    }
+
+    .auth-form h2 {
+        font-size: 21px;
+    }
+
+}
