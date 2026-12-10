@@ -1,4 +1,91 @@
 
+/* VORTEX MOBILE FINAL LAYOUT */
+
+@media (max-width: 767px) {
+
+    .mobile-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: 76px;
+
+        display: flex;
+        flex-direction: row;
+        justify-content: space-around;
+        align-items: center;
+
+        padding: 5px 4px;
+
+        background: var(--bg-surface);
+        border-top: 1px solid var(--border-color);
+
+        z-index: 9999;
+    }
+
+    .mobile-nav-item {
+        flex: 1;
+        min-width: 0;
+        height: 64px;
+
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+
+        gap: 5px;
+
+        background: transparent;
+        border: none;
+        border-radius: 12px;
+
+        color: var(--text-muted);
+    }
+
+    .mobile-nav-item span {
+        font-size: 26px;
+        line-height: 1;
+    }
+
+    .mobile-nav-item small {
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .mobile-nav-item.active {
+        color: var(--accent-primary);
+        background: rgba(0, 210, 255, 0.08);
+    }
+
+    #themeToggle {
+        position: fixed;
+        top: 12px;
+        right: 14px;
+
+        width: 44px;
+        height: 44px;
+
+        display: flex;
+        justify-content: center;
+        align-items: center;
+
+        border-radius: 13px;
+        z-index: 10000;
+
+        background: var(--bg-elevated);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+
+        font-size: 22px;
+    }
+
+    .app-container {
+        padding-bottom: 85px;
+    }
+
+}
+
 /* =========================================
    VORTEX - MIDNIGHT AURORA DESIGN SYSTEM
    ========================================= */
