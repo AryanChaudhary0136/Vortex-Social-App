@@ -686,8 +686,7 @@ signupForm.addEventListener("submit", async (event) => {
 
     // Validate username
 
-    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
-
+    if (!/^[a-zA-Z0-9_ ]{3,20}$/.test(username)) {
         showAuthMessage(
             "Username must be 3-20 characters. Use letters, numbers or underscores.",
             "error"
