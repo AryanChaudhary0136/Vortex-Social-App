@@ -150,3 +150,34 @@ body.light-theme .notification-button {
 body.light-theme .notification-button .notification-bell-icon {
   color: #20283a;
 }
+
+
+/* Vortex navigation icons - theme adaptive monochrome */
+
+/* Dark mode: white icons */
+.nav-icon,
+.nav-item .nav-icon,
+.mobile-nav-item .nav-icon {
+  filter: grayscale(1) brightness(0) invert(1) !important;
+  opacity: 1;
+}
+
+/* Light mode: dark icons */
+body.light-theme .nav-icon,
+body.light-theme .nav-item .nav-icon,
+body.light-theme .mobile-nav-item .nav-icon {
+  filter: grayscale(1) brightness(0.25) !important;
+  opacity: 1;
+}
+
+/* Keep active icons monochrome */
+.mobile-nav-item.active .nav-icon,
+.nav-item.active .nav-icon {
+  filter: grayscale(1) brightness(0.25) !important;
+}
+
+body:not(.light-theme) .mobile-nav-item.active .nav-icon,
+body:not(.light-theme) .nav-item.active .nav-icon {
+  filter: grayscale(1) brightness(0) invert(1) !important;
+}
+
