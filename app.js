@@ -38,7 +38,7 @@ let messagingInstance = null;
 let foregroundMessageListener = null;
 
 // Replace this with the Web Push public key from Firebase Console.
-const FIREBASE_VAPID_KEY = "PASTE_YOUR_VAPID_PUBLIC_KEY_HERE";
+const FIREBASE_VAPID_KEY = "BFwYaY-xavpvEk97uqrviGYqPk1LYz5bqPZx8W8lcLYz73czQRBgXo_tyFPN1huFXpBYh0sblsfHnZCHEpPkYy0";
 let typingTimer = null;
 let activeOtherUid = null;
 let activeChatId = null;
