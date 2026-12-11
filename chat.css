@@ -265,5 +265,68 @@ body.light-theme .notification-button b {
   background: #ef476f !important;
 }
 
+/* Compact browser notification settings */
+.notification-settings-card {
+  max-width: 700px;
+  padding: 15px 17px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 
+.notification-settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
 
+.notification-settings-heading h2 {
+  font-size: 15px;
+  margin-bottom: 5px;
+  color: var(--text-primary);
+}
+
+.notification-settings-heading p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.notification-status-icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.notification-status-icon.success {
+  background: rgba(34,197,94,.13);
+  color: #22c55e;
+}
+
+.notification-settings-heading p.notification-success {
+  color: #22c55e;
+}
+
+.notification-enable-button {
+  width: 100%;
+  min-height: 38px;
+  padding: 9px 12px;
+  font-size: 12px;
+  border-radius: 10px;
+}
+
+@media(max-width:650px) {
+  .notification-settings-card {
+    padding: 13px 14px;
+    gap: 10px;
+  }
+}
