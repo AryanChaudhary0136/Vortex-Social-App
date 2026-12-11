@@ -208,3 +208,62 @@ body.light-theme #pageView .empty-state-box p {
 }
 
 
+/* VORTEX - LIGHT MODE CHAT PANEL FIX */
+
+/* Complete conversation panel */
+body.light-theme .conversation-box {
+  background: #ffffff !important;
+  color: #182033 !important;
+  border: 1px solid #d5dce7 !important;
+}
+
+/* Empty state / Your messages section */
+body.light-theme .conversation-box .empty-state,
+body.light-theme .conversation-box .empty-state-card,
+body.light-theme .conversation-box .empty-state-box {
+  background: #ffffff !important;
+  color: #182033 !important;
+  border: none !important;
+}
+
+/* Thin divider between the two sections */
+body.light-theme .conversation-box .empty-state + *,
+body.light-theme .conversation-box .empty-state-card + *,
+body.light-theme .conversation-box .empty-state-box + * {
+  border-top: 1px solid #20283a !important;
+  margin-top: 4px;
+  padding-top: 5px;
+}
+
+/* Text visibility */
+body.light-theme .conversation-box h2,
+body.light-theme .conversation-box h3 {
+  color: #182033 !important;
+}
+
+body.light-theme .conversation-box p {
+  color: #64748b !important;
+}
+
+/* Notification bell - LIGHT MODE */
+body.light-theme .notification-button {
+  background: #eef2f8 !important;
+  color: #20283a !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+body.light-theme .notification-button .notification-bell-icon {
+  stroke: #20283a !important;
+  fill: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  filter: none !important;
+}
+
+body.light-theme .notification-button b {
+  color: #ffffff !important;
+  background: #ef476f !important;
+}
+
+
+
