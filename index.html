@@ -57,11 +57,11 @@
     <aside class="sidebar">
       <div class="brand"><div class="logo-icon">V</div><span>Vortex</span></div>
       <nav class="side-nav">
-        <button class="nav-item active" data-page="chats"><span>◈</span> Chats</button>
-        <button class="nav-item" data-page="feed"><span>⌂</span> Feed</button>
-        <button class="nav-item" data-page="stories"><span>◉</span> Stories</button>
-        <button class="nav-item" data-page="friends"><span>♧</span> Friends</button>
-        <button class="nav-item" data-page="profile"><span>◎</span> Profile</button>
+        <button class="nav-item active" data-page="chats"><span class="nav-symbol" aria-hidden="true">💬︎</span> Chats</button>
+        <button class="nav-item" data-page="feed"><span class="nav-symbol" aria-hidden="true">📜︎</span> Feed</button>
+        <button class="nav-item" data-page="stories"><span class="nav-symbol" aria-hidden="true">🌕︎</span> Stories</button>
+        <button class="nav-item" data-page="friends"><span class="nav-symbol" aria-hidden="true">🫂︎</span> Friends</button>
+        <button class="nav-item" data-page="profile"><span class="nav-symbol" aria-hidden="true">👤︎</span> Profile</button>
       </nav>
       <div class="sidebar-bottom">
         <button class="nav-item" data-theme-toggle><span class="theme-symbol">☀</span> <span class="theme-label">Light mode</span></button>
@@ -74,10 +74,10 @@
       <header class="topbar">
         <div><div class="brand mobile-brand"><div class="logo-icon">V</div><span>Vortex</span></div><p id="pageSubtitle" class="muted">Your conversations</p></div>
         <div class="topbar-actions">
-          <button class="notification-button" id="notificationButton" type="button" aria-label="Notifications" title="Notifications">
-            <span aria-hidden="true">🔔</span>
-            <b id="notificationCount" hidden>0</b>
-          </button>
+          <div class="notification-wrap">
+            <button class="notification-button" id="notificationButton" type="button" aria-label="Notifications"><span aria-hidden="true">♧</span><b id="notificationCount" hidden>0</b></button>
+            <div class="notification-panel" id="notificationPanel" hidden><p class="muted notification-empty">You're all caught up.</p></div>
+          </div>
           <button class="theme-float app-theme" type="button" data-theme-toggle aria-label="Toggle theme">☀</button>
         </div>
       </header>
@@ -85,11 +85,11 @@
     </main>
 
     <nav class="mobile-nav" aria-label="Main navigation">
-      <button class="mobile-nav-item active" data-page="chats"><span>◈</span><small>Chats</small></button>
-      <button class="mobile-nav-item" data-page="feed"><span>⌂</span><small>Feed</small></button>
-      <button class="mobile-nav-item" data-page="stories"><span>◉</span><small>Stories</small></button>
-      <button class="mobile-nav-item" data-page="friends"><span>♧</span><small>Friends</small></button>
-      <button class="mobile-nav-item" data-page="profile"><span>◎</span><small>Profile</small></button>
+      <button class="mobile-nav-item active" data-page="chats"><span class="nav-symbol" aria-hidden="true">💬︎</span><small>Chats</small></button>
+      <button class="mobile-nav-item" data-page="feed"><span class="nav-symbol" aria-hidden="true">📜︎</span><small>Feed</small></button>
+      <button class="mobile-nav-item" data-page="stories"><span class="nav-symbol" aria-hidden="true">🌕︎</span><small>Stories</small></button>
+      <button class="mobile-nav-item" data-page="friends"><span class="nav-symbol" aria-hidden="true">🫂︎</span><small>Friends</small></button>
+      <button class="mobile-nav-item" data-page="profile"><span class="nav-symbol" aria-hidden="true">👤︎</span><small>Profile</small></button>
     </nav>
   </div>
 
