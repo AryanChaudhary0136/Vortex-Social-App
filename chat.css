@@ -119,3 +119,34 @@ body.light-theme .notification-page-summary strong{color:#182033}
 body.light-theme .notification-button {
   color: #20283a;
 }
+
+/* Vortex monochrome navigation icons */
+.nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: grayscale(1) saturate(0);
+  font-size: 23px;
+  line-height: 1;
+}
+
+.mobile-nav-item .nav-icon {
+  font-size: 24px;
+  filter: grayscale(1) saturate(0);
+}
+
+.nav-item .nav-icon {
+  filter: grayscale(1) saturate(0);
+}
+
+/* Monochrome notification bell */
+.notification-button .notification-bell-icon {
+  color: var(--text-color, #f4f7fb);
+  stroke: currentColor;
+  fill: none;
+  filter: none;
+}
+
+body.light-theme .notification-button .notification-bell-icon {
+  color: #20283a;
+}
