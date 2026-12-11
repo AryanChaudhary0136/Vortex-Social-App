@@ -1,0 +1,122 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owns(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if owns(uid) && request.resource.data.uid == uid;
+      allow update: if owns(uid) && request.resource.data.uid == resource.data.uid;
+      allow delete: if owns(uid);
+    }
+
+    match /usernames/{username} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /posts/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && (
+        resource.data.uid == request.auth.uid ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+      );
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /stories/{storyId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /friendRequests/{requestId} {
+      allow create: if signedIn() &&
+        request.resource.data.fromUid == request.auth.uid &&
+        request.resource.data.toUid is string &&
+        request.resource.data.status == 'pending';
+
+      allow read: if signedIn() &&
+        (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+
+      allow update: if signedIn() &&
+        resource.data.toUid == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt']) &&
+        request.resource.data.status in ['accepted', 'rejected'];
+
+      allow delete: if signedIn() &&
+        (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+    }
+
+    // One private conversation document per pair of users.
+    match /chats/{chatId} {
+      allow create: if signedIn() &&
+        request.resource.data.members is list &&
+        request.resource.data.members.size() == 2 &&
+        request.auth.uid in request.resource.data.members;
+
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+
+      allow update: if signedIn() &&
+        request.auth.uid in resource.data.members &&
+        request.resource.data.members == resource.data.members &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['lastMessage', 'lastSenderUid', 'updatedAt', 'memberNames', 'typing']) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['typing']) ||
+          request.resource.data.get('typing', {}).diff(resource.data.get('typing', {}))
+            .affectedKeys().hasOnly([request.auth.uid]));
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        function isChatMember() {
+          return signedIn() &&
+            request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+        }
+
+        allow read: if isChatMember();
+        allow create: if isChatMember() &&
+          request.resource.data.senderUid == request.auth.uid &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 2000;
+        allow update: if isChatMember() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveredTo', 'readBy']) &&
+          request.resource.data.senderUid == resource.data.senderUid &&
+          request.resource.data.text == resource.data.text &&
+          request.auth.uid != resource.data.senderUid &&
+          request.resource.data.get('deliveredTo', []).hasAll(resource.data.get('deliveredTo', [])) &&
+          request.resource.data.get('deliveredTo', []).hasOnly(resource.data.get('deliveredTo', []).concat([request.auth.uid])) &&
+          request.resource.data.get('readBy', []).hasAll(resource.data.get('readBy', [])) &&
+          request.resource.data.get('readBy', []).hasOnly(resource.data.get('readBy', []).concat([request.auth.uid]));
+        allow delete: if false;
+      }
+    }
+
+    // Notifications are readable only by their recipient.
+    match /notifications/{notificationId} {
+      allow create: if signedIn() &&
+        request.resource.data.actorUid == request.auth.uid &&
+        request.resource.data.uid is string &&
+        request.resource.data.uid != request.auth.uid;
+
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+
+      allow update: if signedIn() &&
+        resource.data.uid == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt']) &&
+        request.resource.data.read == true;
+
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+  }
+}
