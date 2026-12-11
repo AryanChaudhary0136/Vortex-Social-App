@@ -526,11 +526,20 @@ function renderProfile() {
       <p id="profileStatus" class="inline-status" aria-live="polite"></p>
     </form>
 
-    <section class="panel form-panel">
+ <section class="panel notification-settings-card">
+  <div class="notification-settings-heading">
+    <div>
       <h2>Browser notifications</h2>
       <p id="notificationPermissionStatus" class="muted" aria-live="polite">${safeText(notificationText)}</p>
-      <button class="secondary-button" id="enableNotificationsButton" type="button" ${permission === "unsupported" ? "disabled" : ""}>${permission === "granted" ? "Set Up Notifications" : "Enable Notifications"}</button>
-    </section>
+    </div>
+    <span class="notification-status-icon" id="notificationStatusIcon">
+      ${permission === "granted" ? "✓" : permission === "denied" ? "!" : "○"}
+    </span>
+  </div>
+  <button class="secondary-button notification-enable-button" id="enableNotificationsButton" type="button" ${permission === "unsupported" || permission === "denied" ? "disabled" : ""}>
+    ${permission === "granted" ? "Finish Setup" : permission === "denied" ? "Blocked in Browser" : "Enable Notifications"}
+  </button>
+</section>
 
     <section class="panel form-panel">
       <h2>Account</h2>
@@ -575,51 +584,94 @@ async function logoutUser() {
   }
 }
 
+
 async function enableNotifications() {
   const status = $("#notificationPermissionStatus");
   const button = $("#enableNotificationsButton");
+  const icon = $("#notificationStatusIcon");
+
   if (!("Notification" in window) || !("serviceWorker" in navigator)) {
     if (status) status.textContent = "This browser does not support web push notifications.";
     return;
   }
+
   if (Notification.permission === "denied") {
-    if (status) status.textContent = "Notifications are blocked. Open your browser site settings, allow notifications for this site, then try again.";
+    if (status) status.textContent = "Notifications are blocked. Allow them from your browser site settings.";
+    if (icon) icon.textContent = "!";
     return;
   }
-  if (!FIREBASE_VAPID_KEY || FIREBASE_VAPID_KEY === "PASTE_YOUR_VAPID_PUBLIC_KEY_HERE") {
-    if (status) status.textContent = "Add your Firebase Web Push VAPID public key in app.js first.";
-    return;
-  }
+
   if (button) button.disabled = true;
-  if (status) status.textContent = "Requesting notification permission...";
+  if (status) status.textContent = "Setting up notifications...";
+
+  let setupComplete = false;
+
   try {
     const permission = await Notification.requestPermission();
-    if (permission !== "granted") throw new Error(permission === "denied" ? "Notification permission was denied." : "Notification permission was not granted.");
-    if (!(await isSupported())) throw new Error("Firebase Messaging is not supported in this browser.");
+
+    if (permission !== "granted") {
+      throw new Error("Notification permission was not granted.");
+    }
+
+    if (!(await isSupported())) {
+      throw new Error("Firebase Messaging is not supported in this browser.");
+    }
 
     const registration = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+
     messagingInstance = getMessaging(app);
+
     const token = await getToken(messagingInstance, {
       vapidKey: FIREBASE_VAPID_KEY,
       serviceWorkerRegistration: registration
     });
-    if (!token) throw new Error("Firebase did not return a device token. Check your Web Push certificate and site HTTPS.");
+
+    if (!token) {
+      throw new Error("Firebase did not return a device token. Check HTTPS and Firebase Web Push settings.");
+    }
 
     await updateDoc(doc(db, "users", currentUser.uid), {
       pushTokens: arrayUnion(token),
       pushNotificationsEnabled: true,
       pushTokenUpdatedAt: serverTimestamp()
     });
+
     await setupForegroundNotifications();
-    if (status) status.textContent = "Notifications are enabled and this device is registered with Vortex.";
-    if (button) button.textContent = "Notifications Enabled";
+
+    setupComplete = true;
+
+    if (status) {
+      status.textContent = "Notifications are enabled and this device is registered with Vortex.";
+      status.classList.add("notification-success");
+    }
+
+    if (icon) {
+      icon.textContent = "✓";
+      icon.classList.add("success");
+    }
+
+    if (button) {
+      button.textContent = "Notifications Enabled";
+    }
+
   } catch (error) {
     console.error("Notification setup failed:", error);
-    if (status) status.textContent = `Could not enable notifications: ${error.message}`;
+
+    if (status) {
+      status.textContent = `Setup failed: ${error.message}`;
+      status.classList.remove("notification-success");
+    }
+
+    if (icon) {
+      icon.textContent = "!";
+      icon.classList.remove("success");
+    }
+
   } finally {
-    if (button) button.disabled = false;
+    if (button) button.disabled = setupComplete;
   }
 }
+
 
 async function setupForegroundNotifications() {
   try {
