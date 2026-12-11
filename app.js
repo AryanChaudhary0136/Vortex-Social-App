@@ -1,4 +1,6 @@
-import { auth, db } from "./firebase-config.js";
+import { app, auth, db } from "./firebase-config.js";
+
+import { getMessaging, getToken, isSupported, onMessage } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
 
 import {
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
@@ -32,7 +34,11 @@ let unsubscribeChats = null;
 let unsubscribeMessages = null;
 let unsubscribeChatMeta = null;
 let unsubscribeNotifications = null;
-let notificationItems = [];
+let messagingInstance = null;
+let foregroundMessageListener = null;
+
+// Replace this with the Web Push public key from Firebase Console.
+const FIREBASE_VAPID_KEY = "PASTE_YOUR_VAPID_PUBLIC_KEY_HERE";
 let typingTimer = null;
 let activeOtherUid = null;
 let activeChatId = null;
@@ -219,13 +225,11 @@ function navigate(page) {
   const titles = {
     chats: "Your conversations", feed: "Discover what's happening",
     stories: "Moments from your friends", friends: "Find your people",
-    profile: "Your personal space", settings: "Manage your account",
-    notifications: "Your activity and updates"
+    profile: "Your personal space", settings: "Manage your account"
   };
   pageSubtitle.textContent = titles[page] || "Your Vortex";
   const renderers = { chats: renderChats, feed: renderFeed, stories: renderStories,
-    friends: renderFriends, profile: renderProfile, settings: renderSettings,
-    notifications: renderNotificationsPage };
+    friends: renderFriends, profile: renderProfile, settings: renderSettings };
   (renderers[page] || renderChats)();
 }
 
@@ -493,6 +497,15 @@ async function startChatWithFriend(friendUid, friendName) {
 function renderProfile() {
   const p = currentProfile || {};
   const displayName = p.displayName || p.username || currentUser.displayName || "Vortex user";
+  const permission = "Notification" in window ? Notification.permission : "unsupported";
+  const notificationText = permission === "granted"
+    ? "Browser notification permission is allowed. Finish setup if this device has not registered yet."
+    : permission === "denied"
+      ? "Notifications are blocked. Allow them from your browser's site settings."
+      : permission === "unsupported"
+        ? "This browser does not support web notifications."
+        : "Allow Vortex to show browser notifications on this device.";
+
   pageView.innerHTML = `
     <div class="section-heading"><div><h1>My Profile</h1><p class="muted">Manage how people see you on Vortex.</p></div></div>
     <div class="profile-card">
@@ -511,8 +524,23 @@ function renderProfile() {
       <label>Username (unique)</label><input value="@${safeText(p.username || "")}" disabled>
       <button class="primary-button" type="submit">Save profile changes</button>
       <p id="profileStatus" class="inline-status" aria-live="polite"></p>
-    </form>`;
+    </form>
+
+    <section class="panel form-panel">
+      <h2>Browser notifications</h2>
+      <p id="notificationPermissionStatus" class="muted" aria-live="polite">${safeText(notificationText)}</p>
+      <button class="secondary-button" id="enableNotificationsButton" type="button" ${permission === "unsupported" ? "disabled" : ""}>${permission === "granted" ? "Set Up Notifications" : "Enable Notifications"}</button>
+    </section>
+
+    <section class="panel form-panel">
+      <h2>Account</h2>
+      <p class="muted">${safeText(currentUser.email || "")}</p>
+      <button class="danger-button" id="profileLogoutButton" type="button">Log out</button>
+    </section>`;
+
   $("#profileForm").addEventListener("submit", saveProfile);
+  $("#profileLogoutButton").addEventListener("click", logoutUser);
+  $("#enableNotificationsButton").addEventListener("click", enableNotifications);
 }
 
 async function saveProfile(event) {
@@ -536,6 +564,80 @@ async function saveProfile(event) {
     console.error(error);
     status.textContent = `Could not save profile: ${error.message}`;
   } finally { button.disabled = false; }
+}
+
+async function logoutUser() {
+  if (!confirm("Are you sure you want to log out of Vortex?")) return;
+  try {
+    await signOut(auth);
+  } catch (error) {
+    alert(`Logout failed: ${friendlyError(error)}`);
+  }
+}
+
+async function enableNotifications() {
+  const status = $("#notificationPermissionStatus");
+  const button = $("#enableNotificationsButton");
+  if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+    if (status) status.textContent = "This browser does not support web push notifications.";
+    return;
+  }
+  if (Notification.permission === "denied") {
+    if (status) status.textContent = "Notifications are blocked. Open your browser site settings, allow notifications for this site, then try again.";
+    return;
+  }
+  if (!FIREBASE_VAPID_KEY || FIREBASE_VAPID_KEY === "PASTE_YOUR_VAPID_PUBLIC_KEY_HERE") {
+    if (status) status.textContent = "Add your Firebase Web Push VAPID public key in app.js first.";
+    return;
+  }
+  if (button) button.disabled = true;
+  if (status) status.textContent = "Requesting notification permission...";
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") throw new Error(permission === "denied" ? "Notification permission was denied." : "Notification permission was not granted.");
+    if (!(await isSupported())) throw new Error("Firebase Messaging is not supported in this browser.");
+
+    const registration = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+    messagingInstance = getMessaging(app);
+    const token = await getToken(messagingInstance, {
+      vapidKey: FIREBASE_VAPID_KEY,
+      serviceWorkerRegistration: registration
+    });
+    if (!token) throw new Error("Firebase did not return a device token. Check your Web Push certificate and site HTTPS.");
+
+    await updateDoc(doc(db, "users", currentUser.uid), {
+      pushTokens: arrayUnion(token),
+      pushNotificationsEnabled: true,
+      pushTokenUpdatedAt: serverTimestamp()
+    });
+    await setupForegroundNotifications();
+    if (status) status.textContent = "Notifications are enabled and this device is registered with Vortex.";
+    if (button) button.textContent = "Notifications Enabled";
+  } catch (error) {
+    console.error("Notification setup failed:", error);
+    if (status) status.textContent = `Could not enable notifications: ${error.message}`;
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function setupForegroundNotifications() {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    if (!(await isSupported()) || foregroundMessageListener) return;
+    messagingInstance = messagingInstance || getMessaging(app);
+    foregroundMessageListener = onMessage(messagingInstance, payload => {
+      const title = payload.notification?.title || "Vortex";
+      const body = payload.notification?.body || "You have a new update.";
+      try {
+        new Notification(title, { body, icon: "./favicon.ico" });
+      } catch (error) {
+        console.warn("Could not display foreground notification:", error);
+      }
+    });
+  } catch (error) {
+    console.warn("Foreground notification setup skipped:", error);
+  }
 }
 
 /* Feed */
@@ -735,7 +837,7 @@ function renderSettings() {
   $("#settingsLogout").addEventListener("click", () => signOut(auth));
 }
 
-/* In-app notifications: full history page + unread badge */
+/* In-app notifications */
 function renderNotificationButton(count) {
   const button = $("#notificationButton");
   const badge = $("#notificationCount");
@@ -743,139 +845,25 @@ function renderNotificationButton(count) {
   badge.textContent = count > 99 ? "99+" : String(count);
   badge.hidden = count === 0;
   button.setAttribute("aria-label", count ? `${count} unread notifications` : "Notifications");
-  button.title = count ? `${count} unread notifications` : "Notifications";
-}
-
-function notificationDate(item) {
-  if (item.createdAt?.toDate) {
-    return item.createdAt.toDate().toLocaleString([], {
-      dateStyle: "medium",
-      timeStyle: "short"
-    });
-  }
-  return "Just now";
-}
-
-function notificationIcon(type) {
-  if (type === "message") return "💬";
-  if (type === "friend_request") return "👋";
-  if (type === "friend_accepted") return "🤝";
-  return "🔔";
-}
-
-function notificationCard(item) {
-  return `
-    <button type="button"
-      class="notification-history-item ${item.read ? "read" : "unread"}"
-      data-notification-id="${safeText(item.id)}">
-      <span class="notification-history-icon" aria-hidden="true">${notificationIcon(item.type)}</span>
-      <span class="notification-history-copy">
-        <span class="notification-history-message">
-          <strong>${safeText(item.actorName || "Vortex")}</strong>
-          ${safeText(item.text || "sent you an update")}
-        </span>
-        <small>${safeText(notificationDate(item))}</small>
-        ${item.read ? "" : '<em class="notification-new-label">New</em>'}
-      </span>
-      ${item.read ? "" : '<span class="notification-unread-dot" aria-label="Unread"></span>'}
-    </button>`;
-}
-
-function renderNotificationsPage() {
-  const unreadCount = notificationItems.filter(item => !item.read).length;
-  pageView.innerHTML = `
-    <section class="notifications-page">
-      <div class="section-heading">
-        <div>
-          <h1>Notifications</h1>
-          <p class="muted">All your messages, friend requests and updates in one place.</p>
-        </div>
-        <span class="notification-total">${notificationItems.length} total</span>
-      </div>
-      <div class="notification-page-summary">
-        <span class="notification-summary-icon">🔔</span>
-        <span>
-          <strong>${unreadCount} unread</strong>
-          <small class="muted">You're up to date with your Vortex activity.</small>
-        </span>
-      </div>
-      <div class="notification-history-list" id="notificationHistoryList">
-        ${notificationItems.length
-          ? notificationItems.map(notificationCard).join("")
-          : '<div class="panel notification-history-empty"><span>🔔</span><h2>No notifications yet</h2><p class="muted">When someone messages you or sends a friend request, it will appear here.</p></div>'}
-      </div>
-    </section>`;
-
-  $("#notificationHistoryList")?.addEventListener("click", event => {
-    const item = event.target.closest("[data-notification-id]");
-    if (item) openNotification(item.dataset.notificationId);
-  });
-}
-
-async function openNotification(notificationId) {
-  const item = notificationItems.find(notification => notification.id === notificationId);
-  if (!item) return;
-
-  if (!item.read) {
-    try {
-      await updateDoc(doc(db, "notifications", notificationId), {
-        read: true,
-        readAt: serverTimestamp()
-      });
-    } catch (error) {
-      console.warn("Could not mark notification as read:", error);
-    }
-  }
-
-  if (item.type === "message" && item.chatId) {
-    navigate("chats");
-    setTimeout(() => openConversation(item.chatId), 100);
-    return;
-  }
-
-  if (item.type === "friend_request" || item.type === "friend_accepted") {
-    navigate("friends");
-    return;
-  }
-
-  navigate("notifications");
 }
 
 function startNotifications() {
   if (unsubscribeNotifications) unsubscribeNotifications();
-
+  const panel = $("#notificationPanel");
   const button = $("#notificationButton");
-  if (button) button.onclick = () => navigate("notifications");
-
-  unsubscribeNotifications = onSnapshot(
-    query(collection(db, "notifications"), where("uid", "==", currentUser.uid)),
-    snapshot => {
-      notificationItems = snapshot.docs.map(item => ({
-        id: item.id,
-        ...item.data()
-      }));
-
-      notificationItems.sort((a, b) =>
-        (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)
-      );
-
-      renderNotificationButton(notificationItems.filter(item => !item.read).length);
-
-      if (activePage === "notifications" && $("#notificationHistoryList")) {
-        renderNotificationsPage();
-      }
-    },
-    error => {
-      console.error("Notification listener failed:", error);
-      if (activePage === "notifications") {
-        pageView.innerHTML = `
-          <div class="panel">
-            <h2>Notifications unavailable</h2>
-            <p class="error-text">${safeText(error.message)}</p>
-          </div>`;
-      }
-    }
-  );
+  if (button) button.onclick = () => { panel.hidden = !panel.hidden; };
+  unsubscribeNotifications = onSnapshot(query(collection(db, "notifications"), where("uid", "==", currentUser.uid)), snapshot => {
+    const notifications = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+    notifications.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    renderNotificationButton(notifications.filter(item => !item.read).length);
+    if (panel) panel.innerHTML = notifications.length ? notifications.slice(0, 30).map(item => `<button class="notification-item ${item.read ? "read" : "unread"}" data-notification-id="${safeText(item.id)}" data-notification-type="${safeText(item.type || "")}" data-chat-id="${safeText(item.chatId || "")}"><strong>${safeText(item.actorName || "Vortex")}</strong> ${safeText(item.text || "activity")}<small>${item.createdAt?.toDate ? safeText(item.createdAt.toDate().toLocaleString()) : "Just now"}</small></button>`).join("") : `<p class="muted notification-empty">You're all caught up.</p>`;
+    $$('[data-notification-id]', panel || document).forEach(item => item.addEventListener("click", async () => {
+      try { await updateDoc(doc(db, "notifications", item.dataset.notificationId), { read: true, readAt: serverTimestamp() }); } catch (error) { console.warn("Could not mark notification read", error); }
+      if (item.dataset.chatId) { navigate("chats"); setTimeout(() => openConversation(item.dataset.chatId), 0); }
+      else navigate("friends");
+      if (panel) panel.hidden = true;
+    }));
+  }, error => console.error("Notification listener failed:", error));
 }
 
 /* Authenticated startup */
@@ -897,6 +885,7 @@ async function showApp(user) {
   authScreen.hidden = true;
   appContainer.hidden = false;
   startNotifications();
+  setupForegroundNotifications();
   navigate(activePage);
 }
 
@@ -907,7 +896,6 @@ onAuthStateChanged(auth, async user => {
     unsubscribeNotifications = null;
     currentUser = null;
     currentProfile = null;
-    notificationItems = [];
     appContainer.hidden = true;
     authScreen.hidden = false;
     return;
