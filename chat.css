@@ -99,3 +99,23 @@ body.light-theme .notification-page-summary strong{color:#182033}
   .notification-history-message{font-size:12px}
   .notification-total{font-size:10px;padding:7px 9px}
 }
+
+
+/* Monochrome notification bell — use SVG outline, never a colored emoji */
+.notification-button {
+  color: var(--text-color, #f4f7fb);
+}
+.notification-button .notification-bell-icon {
+  display: block;
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: none;
+}
+body.light-theme .notification-button {
+  color: #20283a;
+}
