@@ -152,3 +152,59 @@ body.light-theme .notification-button .notification-bell-icon {
 }
 
 
+
+/* Vortex chat cards - Light theme fix */
+
+/* Conversations list card */
+body.light-theme .conversation-list {
+  background: #ffffff !important;
+  color: #182033 !important;
+  border-color: #dce2ec !important;
+}
+
+/* Individual conversation rows */
+body.light-theme .conversation-row {
+  background: #f5f7fb !important;
+  color: #182033 !important;
+  border-color: transparent;
+}
+
+body.light-theme .conversation-row:hover,
+body.light-theme .conversation-row.selected {
+  background: #eaf2fb !important;
+  border-color: #cbd8e8 !important;
+}
+
+/* Friend name and last message */
+body.light-theme .conversation-copy,
+body.light-theme .conversation-copy strong {
+  color: #182033 !important;
+}
+
+body.light-theme .conversation-copy small {
+  color: #64748b !important;
+}
+
+/* Empty conversation card */
+body.light-theme #pageView .empty-state,
+body.light-theme #pageView .empty-state-card,
+body.light-theme #pageView .empty-state-box {
+  background: #ffffff !important;
+  color: #182033 !important;
+  border-color: #dce2ec !important;
+}
+
+/* Empty state text */
+body.light-theme #pageView .empty-state h2,
+body.light-theme #pageView .empty-state-card h2,
+body.light-theme #pageView .empty-state-box h2 {
+  color: #182033 !important;
+}
+
+body.light-theme #pageView .empty-state p,
+body.light-theme #pageView .empty-state-card p,
+body.light-theme #pageView .empty-state-box p {
+  color: #64748b !important;
+}
+
+
