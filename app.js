@@ -217,21 +217,39 @@ function cleanupListeners() {
   activeChatData = null;
 }
 
+
 function navigate(page) {
   if (!currentUser) return;
+
   activePage = page;
   setActiveNavigation(page);
   cleanupListeners();
+
   const titles = {
-    chats: "Your conversations", feed: "Discover what's happening",
-    stories: "Moments from your friends", friends: "Find your people",
-    profile: "Your personal space", settings: "Manage your account"
+    chats: "Your conversations",
+    feed: "Discover what's happening",
+    stories: "Moments from your friends",
+    friends: "Find your people",
+    profile: "Your personal space",
+    settings: "Manage your account",
+    notifications: "Your notifications"
   };
+
   pageSubtitle.textContent = titles[page] || "Your Vortex";
-  const renderers = { chats: renderChats, feed: renderFeed, stories: renderStories,
-    friends: renderFriends, profile: renderProfile, settings: renderSettings };
+
+  const renderers = {
+    chats: renderChats,
+    feed: renderFeed,
+    stories: renderStories,
+    friends: renderFriends,
+    profile: renderProfile,
+    settings: renderSettings,
+    notifications: renderNotificationsPage
+  };
+
   (renderers[page] || renderChats)();
 }
+
 
 document.addEventListener("click", event => {
   const nav = event.target.closest("[data-page]");
@@ -890,33 +908,152 @@ function renderSettings() {
 }
 
 /* In-app notifications */
+
+let notificationCache = [];
+
 function renderNotificationButton(count) {
   const button = $("#notificationButton");
   const badge = $("#notificationCount");
+
   if (!button || !badge) return;
+
   badge.textContent = count > 99 ? "99+" : String(count);
   badge.hidden = count === 0;
-  button.setAttribute("aria-label", count ? `${count} unread notifications` : "Notifications");
+
+  button.setAttribute(
+    "aria-label",
+    count ? `${count} unread notifications` : "Notifications"
+  );
+}
+
+function renderNotificationsPage() {
+  pageView.innerHTML = `
+    <div class="section-heading">
+      <div>
+        <h1>Notifications</h1>
+        <p class="muted">Your recent activity and updates.</p>
+      </div>
+      <button class="secondary-button" id="markAllRead">
+        Mark all as read
+      </button>
+    </div>
+
+    <div class="notification-page-list" id="notificationPageList">
+      ${
+        notificationCache.length
+          ? notificationCache.map(item => `
+            <button
+              class="notification-page-item ${item.read ? "read" : "unread"}"
+              data-notification-id="${safeText(item.id)}"
+              type="button"
+            >
+              <span class="notification-avatar">
+                ${safeText((item.actorName || "V").charAt(0).toUpperCase())}
+              </span>
+              <span class="notification-page-copy">
+                <strong>${safeText(item.actorName || "Vortex")}</strong>
+                <span>${safeText(item.text || "New activity")}</span>
+                <small>
+                  ${item.createdAt?.toDate
+                    ? safeText(item.createdAt.toDate().toLocaleString())
+                    : "Just now"}
+                </small>
+              </span>
+              ${item.read ? "" : '<span class="notification-dot"></span>'}
+            </button>
+          `).join("")
+          : '<p class="muted notification-empty">You are all caught up.</p>'
+      }
+    </div>
+  `;
+
+  $("#markAllRead")?.addEventListener("click", async () => {
+    const unread = notificationCache.filter(item => !item.read);
+
+    for (const item of unread) {
+      try {
+        await updateDoc(doc(db, "notifications", item.id), {
+          read: true,
+          readAt: serverTimestamp()
+        });
+      } catch (error) {
+        console.warn("Could not mark notification read:", error);
+      }
+    }
+  });
+
+  $("#notificationPageList")?.addEventListener("click", async event => {
+    const item = event.target.closest("[data-notification-id]");
+    if (!item) return;
+
+    const notification = notificationCache.find(
+      n => n.id === item.dataset.notificationId
+    );
+
+    if (!notification) return;
+
+    if (!notification.read) {
+      try {
+        await updateDoc(doc(db, "notifications", notification.id), {
+          read: true,
+          readAt: serverTimestamp()
+        });
+      } catch (error) {
+        console.warn("Could not mark notification read:", error);
+      }
+    }
+
+    if (notification.chatId) {
+      navigate("chats");
+      setTimeout(() => openConversation(notification.chatId), 100);
+    } else if (
+      (notification.type || "").toLowerCase().includes("friend")
+    ) {
+      navigate("friends");
+    }
+  });
 }
 
 function startNotifications() {
   if (unsubscribeNotifications) unsubscribeNotifications();
-  const panel = $("#notificationPanel");
+
   const button = $("#notificationButton");
-  if (button) button.onclick = () => { panel.hidden = !panel.hidden; };
-  unsubscribeNotifications = onSnapshot(query(collection(db, "notifications"), where("uid", "==", currentUser.uid)), snapshot => {
-    const notifications = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
-    notifications.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
-    renderNotificationButton(notifications.filter(item => !item.read).length);
-    if (panel) panel.innerHTML = notifications.length ? notifications.slice(0, 30).map(item => `<button class="notification-item ${item.read ? "read" : "unread"}" data-notification-id="${safeText(item.id)}" data-notification-type="${safeText(item.type || "")}" data-chat-id="${safeText(item.chatId || "")}"><strong>${safeText(item.actorName || "Vortex")}</strong> ${safeText(item.text || "activity")}<small>${item.createdAt?.toDate ? safeText(item.createdAt.toDate().toLocaleString()) : "Just now"}</small></button>`).join("") : `<p class="muted notification-empty">You're all caught up.</p>`;
-    $$('[data-notification-id]', panel || document).forEach(item => item.addEventListener("click", async () => {
-      try { await updateDoc(doc(db, "notifications", item.dataset.notificationId), { read: true, readAt: serverTimestamp() }); } catch (error) { console.warn("Could not mark notification read", error); }
-      if (item.dataset.chatId) { navigate("chats"); setTimeout(() => openConversation(item.dataset.chatId), 0); }
-      else navigate("friends");
-      if (panel) panel.hidden = true;
-    }));
-  }, error => console.error("Notification listener failed:", error));
+
+  if (button) {
+    button.onclick = () => navigate("notifications");
+  }
+
+  unsubscribeNotifications = onSnapshot(
+    query(
+      collection(db, "notifications"),
+      where("uid", "==", currentUser.uid)
+    ),
+    snapshot => {
+      notificationCache = snapshot.docs.map(item => ({
+        id: item.id,
+        ...item.data()
+      }));
+
+      notificationCache.sort(
+        (a, b) =>
+          (b.createdAt?.toMillis?.() || 0) -
+          (a.createdAt?.toMillis?.() || 0)
+      );
+
+      const unreadCount = notificationCache.filter(
+        item => !item.read
+      ).length;
+
+      renderNotificationButton(unreadCount);
+
+      if (activePage === "notifications") {
+        renderNotificationsPage();
+      }
+    },
+    error => console.error("Notification listener failed:", error)
+  );
 }
+
 
 /* Authenticated startup */
 async function showApp(user) {
